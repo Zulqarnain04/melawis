@@ -37,7 +37,7 @@ public class HouseRuleService {
 
     @Transactional(readOnly = true)
     public Page<HouseRuleResponse> getAllHouseRules(int page, int size) {
-        PageRequest pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+        PageRequest pageable = PageRequest.of(page, Math.min(size, 100), Sort.by("createdAt").descending());
 
         return houseRuleRepository.findByDeletedFalse(pageable)
                 .map(HouseRuleMapper::toResponse);

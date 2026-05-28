@@ -43,7 +43,7 @@ public class NotificationService {
     public Page<NotificationResponse> getMyNotifications(CustomUserDetails currentUser, int page, int size) {
         ensureAuthenticated(currentUser);
 
-        PageRequest pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+        PageRequest pageable = PageRequest.of(page, Math.min(size, 100), Sort.by("createdAt").descending());
 
         return notificationRepository.findByRecipientId(currentUser.getId(), pageable)
                 .map(NotificationMapper::toResponse);

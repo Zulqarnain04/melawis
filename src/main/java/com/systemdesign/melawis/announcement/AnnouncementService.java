@@ -37,7 +37,7 @@ public class AnnouncementService {
 
     @Transactional(readOnly = true)
     public Page<AnnouncementResponse> getAllAnnouncements(int page, int size) {
-        PageRequest pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+        PageRequest pageable = PageRequest.of(page, Math.min(size, 100), Sort.by("createdAt").descending());
 
         return announcementRepository.findByDeletedFalse(pageable)
                 .map(AnnouncementMapper::toResponse);

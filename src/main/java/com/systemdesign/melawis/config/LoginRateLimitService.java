@@ -44,10 +44,15 @@ public class LoginRateLimitService {
     public void cleanup() {
         long now = System.currentTimeMillis();
         attempts.entrySet().removeIf(entry -> {
-            Object lock = locks.computeIfAbsent(entry.getKey(), k -> new Object());
+            String ip = entry.getKey();
+            Object lock = locks.computeIfAbsent(ip, k -> new Object());
             synchronized (lock) {
                 entry.getValue().removeIf(t -> now - t > WINDOW_MS);
-                return entry.getValue().isEmpty();
+                if (entry.getValue().isEmpty()) {
+                    locks.remove(ip);
+                    return true;
+                }
+                return false;
             }
         });
     }

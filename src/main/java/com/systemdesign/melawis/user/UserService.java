@@ -14,6 +14,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Business logic for user management.
@@ -37,15 +38,17 @@ public class UserService {
         this.passwordEncoder = passwordEncoder;
     }
 
+    @Transactional(readOnly = true)
     public Page<UserResponse> getAllUsers(CustomUserDetails currentUser, int page, int size) {
         ensureAdmin(currentUser);
 
-        PageRequest pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+        PageRequest pageable = PageRequest.of(page, Math.min(size, 100), Sort.by("createdAt").descending());
 
         return userRepository.findAllByOrderByCreatedAtDesc(pageable)
                 .map(UserMapper::toResponse);
     }
 
+    @Transactional(readOnly = true)
     public UserResponse getUserById(Long userId, CustomUserDetails currentUser) {
         ensureAdmin(currentUser);
 
@@ -54,6 +57,7 @@ public class UserService {
         return UserMapper.toResponse(user);
     }
 
+    @Transactional
     public UserResponse createUser(CreateUserRequest request, CustomUserDetails currentUser) {
         ensureAdmin(currentUser);
 
@@ -78,6 +82,7 @@ public class UserService {
         return UserMapper.toResponse(savedUser);
     }
 
+    @Transactional
     public UserResponse updateUser(
             Long userId,
             UpdateUserRequest request,
@@ -108,6 +113,7 @@ public class UserService {
         return UserMapper.toResponse(updatedUser);
     }
 
+    @Transactional
     public UserResponse deactivateUser(Long userId, CustomUserDetails currentUser) {
         ensureAdmin(currentUser);
 
@@ -123,6 +129,7 @@ public class UserService {
         return UserMapper.toResponse(updatedUser);
     }
 
+    @Transactional
     public UserResponse activateUser(Long userId, CustomUserDetails currentUser) {
         ensureAdmin(currentUser);
 

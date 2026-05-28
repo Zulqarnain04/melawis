@@ -1,4 +1,4 @@
-package com.systemdesign.melawis.notification.dto;
+package com.systemdesign.melawis.notification;
 
 import com.systemdesign.melawis.notification.NotificationReferenceType;
 import com.systemdesign.melawis.notification.NotificationType;

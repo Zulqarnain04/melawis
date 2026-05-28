@@ -46,7 +46,7 @@ public class MaintenanceRequestService {
     public Page<MaintenanceRequestResponse> getAllRequests(CustomUserDetails currentUser, int page, int size) {
         ensureAdmin(currentUser);
 
-        PageRequest pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+        PageRequest pageable = PageRequest.of(page, Math.min(size, 100), Sort.by("createdAt").descending());
 
         return maintenanceRequestRepository.findByDeletedFalse(pageable)
                 .map(MaintenanceRequestMapper::toResponse);
@@ -56,7 +56,7 @@ public class MaintenanceRequestService {
     public Page<MaintenanceRequestResponse> getMyRequests(CustomUserDetails currentUser, int page, int size) {
         ensureResident(currentUser);
 
-        PageRequest pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+        PageRequest pageable = PageRequest.of(page, Math.min(size, 100), Sort.by("createdAt").descending());
 
         return maintenanceRequestRepository
                 .findBySubmittedByIdAndDeletedFalse(currentUser.getId(), pageable)
@@ -67,7 +67,7 @@ public class MaintenanceRequestService {
     public Page<MaintenanceRequestResponse> getAssignedRequests(CustomUserDetails currentUser, int page, int size) {
         ensureMaintenanceStaff(currentUser);
 
-        PageRequest pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+        PageRequest pageable = PageRequest.of(page, Math.min(size, 100), Sort.by("createdAt").descending());
 
         return maintenanceRequestRepository
                 .findByAssignedToIdAndDeletedFalse(currentUser.getId(), pageable)

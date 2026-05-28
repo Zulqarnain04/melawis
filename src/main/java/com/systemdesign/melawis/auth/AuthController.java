@@ -10,6 +10,8 @@ import com.systemdesign.melawis.user.dto.UserResponse;
 import com.systemdesign.melawis.user.mapper.UserMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,9 +21,19 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Authentication API controller.
+ *
+ * IP resolution:
+ * - We use request.getRemoteAddr() exclusively.
+ * - X-Forwarded-For is NOT parsed manually here. Instead,
+ *   server.forward-headers-strategy=framework in application.yaml delegates
+ *   header resolution to Spring, which only processes headers set by a trusted
+ *   reverse proxy — not by the client. This prevents IP spoofing that would
+ *   allow an attacker to bypass the login rate limiter by rotating fake IPs.
  */
 @RestController
 public class AuthController {
+
+    private static final Logger log = LoggerFactory.getLogger(AuthController.class);
 
     private final AuthService authService;
     private final LoginRateLimitService loginRateLimitService;
@@ -36,9 +48,13 @@ public class AuthController {
             @Valid @RequestBody LoginRequest request,
             HttpServletRequest httpRequest
     ) {
-        String clientIp = resolveClientIp(httpRequest);
+        // getRemoteAddr() returns the framework-resolved IP after applying
+        // forward-headers-strategy=framework. Client-supplied X-Forwarded-For
+        // headers are ignored unless they come from a configured trusted proxy.
+        String clientIp = httpRequest.getRemoteAddr();
 
         if (!loginRateLimitService.isAllowed(clientIp)) {
+            log.warn("Rate limit exceeded for IP: {}", clientIp);
             throw new TooManyRequestsException(
                     "Too many login attempts. Please wait a minute before trying again.");
         }
@@ -48,14 +64,6 @@ public class AuthController {
         return ResponseEntity.ok(
                 ApiResponse.success("Login successful.", response)
         );
-    }
-
-    private String resolveClientIp(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
-        }
-        return request.getRemoteAddr();
     }
 
     @GetMapping("/api/auth/me")

@@ -2,6 +2,7 @@ package com.systemdesign.melawis.auth.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 /**
  * Request DTO for login.
@@ -13,6 +14,7 @@ public class LoginRequest {
     private String email;
 
     @NotBlank(message = "Password is required.")
+    @Size(max = 200, message = "Password must not exceed 200 characters.")
     private String password;
 
     public LoginRequest() {

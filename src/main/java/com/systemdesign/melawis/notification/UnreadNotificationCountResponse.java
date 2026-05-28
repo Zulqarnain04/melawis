@@ -1,4 +1,4 @@
-package com.systemdesign.melawis.notification.dto;
+package com.systemdesign.melawis.notification;
 
 /**
  * Response DTO for unread notification count.

@@ -4,10 +4,16 @@ spring:
 
 server:
   port: ${PORT:8080}
+  # Delegate X-Forwarded-For resolution to the Spring framework.
+  # When a trusted reverse proxy (Nginx, Cloudflare, AWS ALB) is in front,
+  # Spring resolves the real client IP from the proxy-set header and exposes
+  # it via request.getRemoteAddr(). Client-supplied X-Forwarded-For headers
+  # that arrive directly (no proxy) are ignored, preventing IP spoofing.
+  forward-headers-strategy: framework
 
 app:
   jwt:
-    secret: ${JWT_SECRET:local-development-jwt-secret-change-before-production-please-use-at-least-256-bits}
+    secret: ${JWT_SECRET}
     expiration: ${JWT_EXPIRATION:86400000}
 
   cors:
