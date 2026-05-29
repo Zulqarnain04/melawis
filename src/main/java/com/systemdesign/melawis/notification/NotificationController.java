@@ -5,16 +5,26 @@ import com.systemdesign.melawis.common.response.ApiResponse;
 import com.systemdesign.melawis.notification.dto.NotificationResponse;
 import com.systemdesign.melawis.notification.dto.UnreadNotificationCountResponse;
 import com.systemdesign.melawis.security.CustomUserDetails;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 /**
  * Notification APIs.
  *
  * Users can only view and update their own notifications.
+ *
+ * Pagination:
+ * - page must be >= 0
+ * - size must be between 1 and 100
+ * Validated at the controller level so invalid params return a clean 400
+ * before reaching the service or database.
  */
+@Validated
 @RestController
 @RequestMapping("/api/notifications")
 public class NotificationController {
@@ -27,8 +37,8 @@ public class NotificationController {
 
     @GetMapping
     public ResponseEntity<ApiResponse<Page<NotificationResponse>>> getMyNotifications(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "0") @Min(value = 0, message = "Page must be 0 or greater.") int page,
+            @RequestParam(defaultValue = "20") @Min(value = 1, message = "Size must be at least 1.") @Max(value = 100, message = "Size must not exceed 100.") int size,
             Authentication authentication
     ) {
         CustomUserDetails currentUser = getCurrentUser(authentication);

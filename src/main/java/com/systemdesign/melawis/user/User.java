@@ -53,6 +53,10 @@ public class User {
     @Column(name = "account_status", nullable = false, length = 30)
     private AccountStatus accountStatus = AccountStatus.ACTIVE;
 
+    // Incremented on logout and on password change to invalidate all outstanding JWTs.
+    @Column(name = "token_version", nullable = false)
+    private int tokenVersion = 0;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -128,6 +132,10 @@ public class User {
         return accountStatus;
     }
 
+    public int getTokenVersion() {
+        return tokenVersion;
+    }
+
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
@@ -166,6 +174,10 @@ public class User {
 
     public void setAccountStatus(AccountStatus accountStatus) {
         this.accountStatus = accountStatus;
+    }
+
+    public void setTokenVersion(int tokenVersion) {
+        this.tokenVersion = tokenVersion;
     }
 
     public void setCreatedAt(LocalDateTime createdAt) {

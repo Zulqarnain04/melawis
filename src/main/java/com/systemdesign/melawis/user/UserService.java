@@ -5,6 +5,7 @@ import com.systemdesign.melawis.common.exception.ConflictException;
 import com.systemdesign.melawis.common.exception.ForbiddenException;
 import com.systemdesign.melawis.common.exception.ResourceNotFoundException;
 import com.systemdesign.melawis.security.CustomUserDetails;
+import com.systemdesign.melawis.user.dto.ChangePasswordRequest;
 import com.systemdesign.melawis.user.dto.CreateUserRequest;
 import com.systemdesign.melawis.user.dto.UpdateUserRequest;
 import com.systemdesign.melawis.user.dto.UserResponse;
@@ -139,6 +140,32 @@ public class UserService {
         User updatedUser = userRepository.save(user);
 
         return UserMapper.toResponse(updatedUser);
+    }
+
+    /**
+     * Lets the authenticated user change their own password.
+     * After a successful change the user's tokenVersion is incremented so any
+     * other sessions (e.g. an old browser, a leaked token) are invalidated.
+     */
+    @Transactional
+    public void changePassword(CustomUserDetails currentUser, ChangePasswordRequest request) {
+        if (currentUser == null) {
+            throw new ForbiddenException("Authentication is required.");
+        }
+
+        User user = getUserEntityById(currentUser.getId());
+
+        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPasswordHash())) {
+            throw new BadRequestException("Current password is incorrect.");
+        }
+
+        if (passwordEncoder.matches(request.getNewPassword(), user.getPasswordHash())) {
+            throw new BadRequestException("New password must be different from the current password.");
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
+        userRepository.incrementTokenVersion(user.getId());
     }
 
     private User getUserEntityById(Long userId) {

@@ -47,6 +47,12 @@
 			<artifactId>spring-boot-starter-webmvc</artifactId>
 		</dependency>
 
+		<!-- JSON serialization for request/response bodies -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-json</artifactId>
+		</dependency>
+
 		<!-- MySQL database driver -->
 		<dependency>
 			<groupId>com.mysql</groupId>
@@ -86,6 +92,18 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+
+		<!--
+		  Boot 4 split @WebMvcTest into its own jar that the starter-test
+		  no longer pulls transitively. Required by AuthSecurityTest and
+		  UserControllerSecurityTest.
+		-->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-webmvc-test</artifactId>
+			<version>4.0.6</version>
 			<scope>test</scope>
 		</dependency>
 

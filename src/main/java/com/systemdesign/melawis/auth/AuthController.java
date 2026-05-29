@@ -19,17 +19,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Authentication API controller.
- *
- * IP resolution:
- * - We use request.getRemoteAddr() exclusively.
- * - X-Forwarded-For is NOT parsed manually here. Instead,
- *   server.forward-headers-strategy=framework in application.yaml delegates
- *   header resolution to Spring, which only processes headers set by a trusted
- *   reverse proxy — not by the client. This prevents IP spoofing that would
- *   allow an attacker to bypass the login rate limiter by rotating fake IPs.
- */
 @RestController
 public class AuthController {
 
@@ -48,15 +37,23 @@ public class AuthController {
             @Valid @RequestBody LoginRequest request,
             HttpServletRequest httpRequest
     ) {
-        // getRemoteAddr() returns the framework-resolved IP after applying
-        // forward-headers-strategy=framework. Client-supplied X-Forwarded-For
-        // headers are ignored unless they come from a configured trusted proxy.
         String clientIp = httpRequest.getRemoteAddr();
+        String email = request.getEmail();
 
-        if (!loginRateLimitService.isAllowed(clientIp)) {
-            log.warn("Rate limit exceeded for IP: {}", clientIp);
+        boolean ipAllowed = loginRateLimitService.isAllowed(clientIp);
+        boolean accountAllowed = loginRateLimitService.isAllowedForAccount(email);
+
+        if (!ipAllowed || !accountAllowed) {
+            long retryAfter = Math.max(
+                    loginRateLimitService.getRetryAfterSeconds(clientIp),
+                    loginRateLimitService.getAccountRetryAfterSeconds(email)
+            );
+            log.warn("[SECURITY] Rate limit exceeded. ip={} ipAllowed={} accountAllowed={}",
+                    clientIp, ipAllowed, accountAllowed);
             throw new TooManyRequestsException(
-                    "Too many login attempts. Please wait a minute before trying again.");
+                    "Too many login attempts. Please wait before trying again.",
+                    retryAfter
+            );
         }
 
         LoginResponse response = authService.login(request);
@@ -69,11 +66,20 @@ public class AuthController {
     @GetMapping("/api/auth/me")
     public ResponseEntity<ApiResponse<UserResponse>> getCurrentUser(Authentication authentication) {
         CustomUserDetails currentUser = (CustomUserDetails) authentication.getPrincipal();
-
         UserResponse response = UserMapper.toResponse(currentUser.getUser());
 
         return ResponseEntity.ok(
                 ApiResponse.success("Current user retrieved successfully.", response)
+        );
+    }
+
+    @PostMapping("/api/auth/logout")
+    public ResponseEntity<ApiResponse<Void>> logout(Authentication authentication) {
+        CustomUserDetails currentUser = (CustomUserDetails) authentication.getPrincipal();
+        authService.logout(currentUser);
+
+        return ResponseEntity.ok(
+                ApiResponse.success("Logged out successfully.")
         );
     }
 }

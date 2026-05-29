@@ -3,14 +3,18 @@ package com.systemdesign.melawis.user;
 import com.systemdesign.melawis.common.exception.ForbiddenException;
 import com.systemdesign.melawis.common.response.ApiResponse;
 import com.systemdesign.melawis.security.CustomUserDetails;
+import com.systemdesign.melawis.user.dto.ChangePasswordRequest;
 import com.systemdesign.melawis.user.dto.CreateUserRequest;
 import com.systemdesign.melawis.user.dto.UpdateUserRequest;
 import com.systemdesign.melawis.user.dto.UserResponse;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -18,7 +22,14 @@ import org.springframework.web.bind.annotation.*;
  *
  * These endpoints require JWT authentication.
  * UserService also checks that the current user is ADMIN.
+ *
+ * Pagination:
+ * - page must be >= 0
+ * - size must be between 1 and 100
+ * Validated at the controller level so invalid params return a clean 400
+ * before reaching the service or database.
  */
+@Validated
 @RestController
 @RequestMapping("/api/users")
 public class UserController {
@@ -31,8 +42,8 @@ public class UserController {
 
     @GetMapping
     public ResponseEntity<ApiResponse<Page<UserResponse>>> getAllUsers(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "0") @Min(value = 0, message = "Page must be 0 or greater.") int page,
+            @RequestParam(defaultValue = "20") @Min(value = 1, message = "Size must be at least 1.") @Max(value = 100, message = "Size must not exceed 100.") int size,
             Authentication authentication
     ) {
         CustomUserDetails currentUser = getCurrentUser(authentication);
@@ -106,6 +117,19 @@ public class UserController {
 
         return ResponseEntity.ok(
                 ApiResponse.success("User activated successfully.", response)
+        );
+    }
+
+    @PatchMapping("/me/password")
+    public ResponseEntity<ApiResponse<Void>> changeMyPassword(
+            @Valid @RequestBody ChangePasswordRequest request,
+            Authentication authentication
+    ) {
+        CustomUserDetails currentUser = getCurrentUser(authentication);
+        userService.changePassword(currentUser, request);
+
+        return ResponseEntity.ok(
+                ApiResponse.success("Password changed successfully. Please sign in again on other devices.")
         );
     }
 

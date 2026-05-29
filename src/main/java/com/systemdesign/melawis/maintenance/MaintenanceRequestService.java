@@ -22,11 +22,23 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Map;
+import java.util.Set;
+
 /**
  * Business logic for maintenance requests.
  */
 @Service
 public class MaintenanceRequestService {
+
+    // Allowed status transitions. Anything not listed here is rejected.
+    // RESOLVED is terminal.
+    private static final Map<MaintenanceStatus, Set<MaintenanceStatus>> ALLOWED_TRANSITIONS = Map.of(
+            MaintenanceStatus.PENDING,     Set.of(MaintenanceStatus.ASSIGNED),
+            MaintenanceStatus.ASSIGNED,    Set.of(MaintenanceStatus.IN_PROGRESS, MaintenanceStatus.RESOLVED),
+            MaintenanceStatus.IN_PROGRESS, Set.of(MaintenanceStatus.RESOLVED, MaintenanceStatus.ASSIGNED),
+            MaintenanceStatus.RESOLVED,    Set.of()
+    );
 
     private final MaintenanceRequestRepository maintenanceRequestRepository;
     private final UserRepository userRepository;
@@ -140,6 +152,10 @@ public class MaintenanceRequestService {
             throw new BadRequestException("Selected maintenance staff account is inactive.");
         }
 
+        User previousAssignee = maintenanceRequest.getAssignedTo();
+        boolean isReassignment = previousAssignee != null
+                && !previousAssignee.getId().equals(maintenanceStaff.getId());
+
         maintenanceRequest.setAssignedTo(maintenanceStaff);
 
         if (maintenanceRequest.getStatus() == MaintenanceStatus.PENDING) {
@@ -155,6 +171,17 @@ public class MaintenanceRequestService {
                 updatedRequest.getId(),
                 NotificationReferenceType.MAINTENANCE_REQUEST
         );
+
+        if (isReassignment) {
+            notificationService.createNotificationForUser(
+                    previousAssignee.getId(),
+                    "A maintenance request previously assigned to you has been reassigned: "
+                            + updatedRequest.getTitle(),
+                    NotificationType.MAINTENANCE,
+                    updatedRequest.getId(),
+                    NotificationReferenceType.MAINTENANCE_REQUEST
+            );
+        }
 
         if (updatedRequest.getSubmittedBy() != null) {
             notificationService.createNotificationForUser(
@@ -178,15 +205,20 @@ public class MaintenanceRequestService {
         MaintenanceRequest maintenanceRequest = getRequestEntityById(requestId);
         ensureCanUpdateStatus(maintenanceRequest, currentUser);
 
-        if (request.getStatus() == MaintenanceStatus.PENDING) {
-            throw new BadRequestException("Status cannot be changed back to PENDING from this endpoint.");
-        }
-
         if (maintenanceRequest.getAssignedTo() == null) {
             throw new BadRequestException("Request must be assigned before status can be updated.");
         }
 
-        maintenanceRequest.setStatus(request.getStatus());
+        MaintenanceStatus current = maintenanceRequest.getStatus();
+        MaintenanceStatus requested = request.getStatus();
+        Set<MaintenanceStatus> allowed = ALLOWED_TRANSITIONS.getOrDefault(current, Set.of());
+
+        if (!allowed.contains(requested)) {
+            throw new BadRequestException(
+                    "Invalid status transition from " + current + " to " + requested + ".");
+        }
+
+        maintenanceRequest.setStatus(requested);
 
         MaintenanceRequest updatedRequest = maintenanceRequestRepository.save(maintenanceRequest);
 

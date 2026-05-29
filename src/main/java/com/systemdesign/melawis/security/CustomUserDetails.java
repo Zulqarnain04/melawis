@@ -36,6 +36,10 @@ public class CustomUserDetails implements UserDetails {
         return user.getEmail();
     }
 
+    public int getTokenVersion() {
+        return user.getTokenVersion();
+    }
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of(

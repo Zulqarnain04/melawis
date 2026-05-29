@@ -1,6 +1,7 @@
 package com.systemdesign.melawis.notification;
 
 import com.systemdesign.melawis.common.exception.BadRequestException;
+import com.systemdesign.melawis.common.exception.ForbiddenException;
 import com.systemdesign.melawis.common.exception.ResourceNotFoundException;
 import com.systemdesign.melawis.notification.dto.NotificationResponse;
 import com.systemdesign.melawis.notification.dto.UnreadNotificationCountResponse;
@@ -14,8 +15,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -28,15 +31,20 @@ import java.util.List;
 @Service
 public class NotificationService {
 
+    private static final int FAN_OUT_CHUNK_SIZE = 100;
+
     private final NotificationRepository notificationRepository;
     private final UserRepository userRepository;
+    private final NotificationChunkPersister chunkPersister;
 
     public NotificationService(
             NotificationRepository notificationRepository,
-            UserRepository userRepository
+            UserRepository userRepository,
+            NotificationChunkPersister chunkPersister
     ) {
         this.notificationRepository = notificationRepository;
         this.userRepository = userRepository;
+        this.chunkPersister = chunkPersister;
     }
 
     @Transactional(readOnly = true)
@@ -123,7 +131,6 @@ public class NotificationService {
      * Creates notifications for all active users except the sender.
      * Useful for announcements and house rules.
      */
-    @Transactional
     public void createNotificationForAllActiveUsersExcept(
             Long excludedUserId,
             String message,
@@ -136,24 +143,13 @@ public class NotificationService {
                 .filter(user -> excludedUserId == null || !user.getId().equals(excludedUserId))
                 .toList();
 
-        List<Notification> notifications = recipients.stream()
-                .map(user -> new Notification(
-                        user,
-                        trimMessage(message),
-                        type,
-                        referenceId,
-                        referenceType
-                ))
-                .toList();
-
-        notificationRepository.saveAll(notifications);
+        fanOut(recipients, message, type, referenceId, referenceType);
     }
 
     /**
      * Creates notifications for active users with a specific role.
      * Useful for notifying Admins or Maintenance Staff.
      */
-    @Transactional
     public void createNotificationForActiveUsersByRole(
             UserRole role,
             String message,
@@ -167,22 +163,38 @@ public class NotificationService {
 
         List<User> recipients = userRepository.findByRoleAndAccountStatus(role, AccountStatus.ACTIVE);
 
-        List<Notification> notifications = recipients.stream()
-                .map(user -> new Notification(
-                        user,
-                        trimMessage(message),
-                        type,
-                        referenceId,
-                        referenceType
-                ))
-                .toList();
+        fanOut(recipients, message, type, referenceId, referenceType);
+    }
 
-        notificationRepository.saveAll(notifications);
+    private void fanOut(
+            List<User> recipients,
+            String message,
+            NotificationType type,
+            Long referenceId,
+            NotificationReferenceType referenceType
+    ) {
+        if (recipients.isEmpty()) {
+            return;
+        }
+
+        String trimmedMessage = trimMessage(message);
+
+        List<Notification> buffer = new ArrayList<>(Math.min(FAN_OUT_CHUNK_SIZE, recipients.size()));
+        for (User user : recipients) {
+            buffer.add(new Notification(user, trimmedMessage, type, referenceId, referenceType));
+            if (buffer.size() == FAN_OUT_CHUNK_SIZE) {
+                chunkPersister.persistChunk(buffer);
+                buffer = new ArrayList<>(FAN_OUT_CHUNK_SIZE);
+            }
+        }
+        if (!buffer.isEmpty()) {
+            chunkPersister.persistChunk(buffer);
+        }
     }
 
     private void ensureAuthenticated(CustomUserDetails currentUser) {
         if (currentUser == null) {
-            throw new BadRequestException("Authentication is required.");
+            throw new ForbiddenException("Authentication is required.");
         }
     }
 

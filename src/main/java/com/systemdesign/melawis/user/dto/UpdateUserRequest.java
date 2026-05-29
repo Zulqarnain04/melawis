@@ -5,13 +5,12 @@ import com.systemdesign.melawis.user.UserRole;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
  * Request DTO used by Admin to update user details.
- *
- * Password is not updated here.
- * Password change will use a separate endpoint later.
+ * Password changes use a separate endpoint.
  */
 public class UpdateUserRequest {
 
@@ -30,6 +29,13 @@ public class UpdateUserRequest {
     @Size(max = 30, message = "Unit number must not exceed 30 characters.")
     private String unitNo;
 
+    // Allows null (field is optional).
+    // When provided, must be a recognisable phone number format.
+    // Allows empty string so the frontend can send "" to clear the field.
+    @Pattern(
+            regexp = "^$|^[+\\d][\\d\\s\\-().]{6,28}$",
+            message = "Phone number format is invalid. Use digits, spaces, +, -, or parentheses (7–30 characters)."
+    )
     @Size(max = 30, message = "Phone number must not exceed 30 characters.")
     private String phoneNo;
 
@@ -39,51 +45,17 @@ public class UpdateUserRequest {
     public UpdateUserRequest() {
     }
 
-    public String getName() {
-        return name;
-    }
+    public String getName() { return name; }
+    public String getEmail() { return email; }
+    public UserRole getRole() { return role; }
+    public String getUnitNo() { return unitNo; }
+    public String getPhoneNo() { return phoneNo; }
+    public AccountStatus getAccountStatus() { return accountStatus; }
 
-    public String getEmail() {
-        return email;
-    }
-
-    public UserRole getRole() {
-        return role;
-    }
-
-    public String getUnitNo() {
-        return unitNo;
-    }
-
-    public String getPhoneNo() {
-        return phoneNo;
-    }
-
-    public AccountStatus getAccountStatus() {
-        return accountStatus;
-    }
-
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
-    public void setRole(UserRole role) {
-        this.role = role;
-    }
-
-    public void setUnitNo(String unitNo) {
-        this.unitNo = unitNo;
-    }
-
-    public void setPhoneNo(String phoneNo) {
-        this.phoneNo = phoneNo;
-    }
-
-    public void setAccountStatus(AccountStatus accountStatus) {
-        this.accountStatus = accountStatus;
-    }
+    public void setName(String name) { this.name = name; }
+    public void setEmail(String email) { this.email = email; }
+    public void setRole(UserRole role) { this.role = role; }
+    public void setUnitNo(String unitNo) { this.unitNo = unitNo; }
+    public void setPhoneNo(String phoneNo) { this.phoneNo = phoneNo; }
+    public void setAccountStatus(AccountStatus accountStatus) { this.accountStatus = accountStatus; }
 }

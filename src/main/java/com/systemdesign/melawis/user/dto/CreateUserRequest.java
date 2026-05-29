@@ -35,57 +35,30 @@ public class CreateUserRequest {
     @Size(max = 30, message = "Unit number must not exceed 30 characters.")
     private String unitNo;
 
+    // Allows null (field is optional).
+    // When provided, must be a recognisable phone number format.
+    // Allows empty string so the frontend can send "" to clear the field.
+    @Pattern(
+            regexp = "^$|^[+\\d][\\d\\s\\-().]{6,28}$",
+            message = "Phone number format is invalid. Use digits, spaces, +, -, or parentheses (7–30 characters)."
+    )
     @Size(max = 30, message = "Phone number must not exceed 30 characters.")
     private String phoneNo;
 
     public CreateUserRequest() {
     }
 
-    public String getName() {
-        return name;
-    }
+    public String getName() { return name; }
+    public String getEmail() { return email; }
+    public String getPassword() { return password; }
+    public UserRole getRole() { return role; }
+    public String getUnitNo() { return unitNo; }
+    public String getPhoneNo() { return phoneNo; }
 
-    public String getEmail() {
-        return email;
-    }
-
-    public String getPassword() {
-        return password;
-    }
-
-    public UserRole getRole() {
-        return role;
-    }
-
-    public String getUnitNo() {
-        return unitNo;
-    }
-
-    public String getPhoneNo() {
-        return phoneNo;
-    }
-
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
-    public void setPassword(String password) {
-        this.password = password;
-    }
-
-    public void setRole(UserRole role) {
-        this.role = role;
-    }
-
-    public void setUnitNo(String unitNo) {
-        this.unitNo = unitNo;
-    }
-
-    public void setPhoneNo(String phoneNo) {
-        this.phoneNo = phoneNo;
-    }
+    public void setName(String name) { this.name = name; }
+    public void setEmail(String email) { this.email = email; }
+    public void setPassword(String password) { this.password = password; }
+    public void setRole(UserRole role) { this.role = role; }
+    public void setUnitNo(String unitNo) { this.unitNo = unitNo; }
+    public void setPhoneNo(String phoneNo) { this.phoneNo = phoneNo; }
 }
