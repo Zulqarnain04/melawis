@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: melawis-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/test
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+
+      # --- Database (set these in the Render dashboard) ---
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+
+      # --- JWT ---
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_ISSUER
+        value: melawis
+      - key: JWT_AUDIENCE
+        value: melawis-web
+      - key: JWT_EXPIRATION
+        value: "86400000"
+
+      # --- CORS (set to your frontend URL in the Render dashboard) ---
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
