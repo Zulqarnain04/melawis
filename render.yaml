@@ -2,6 +2,7 @@ services:
   - type: web
     name: melawis-api
     runtime: docker
+    plan: free
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/test
     envVars:
