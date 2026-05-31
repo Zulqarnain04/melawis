@@ -87,6 +87,28 @@ public class AnnouncementController {
         );
     }
 
+    @PatchMapping("/{announcementId}/pin")
+    public ResponseEntity<ApiResponse<AnnouncementResponse>> pinAnnouncement(
+            @PathVariable Long announcementId,
+            Authentication authentication
+    ) {
+        CustomUserDetails currentUser = getCurrentUser(authentication);
+        AnnouncementResponse response = announcementService.pinAnnouncement(announcementId, currentUser);
+
+        return ResponseEntity.ok(ApiResponse.success("Announcement pinned successfully.", response));
+    }
+
+    @PatchMapping("/{announcementId}/unpin")
+    public ResponseEntity<ApiResponse<AnnouncementResponse>> unpinAnnouncement(
+            @PathVariable Long announcementId,
+            Authentication authentication
+    ) {
+        CustomUserDetails currentUser = getCurrentUser(authentication);
+        AnnouncementResponse response = announcementService.unpinAnnouncement(announcementId, currentUser);
+
+        return ResponseEntity.ok(ApiResponse.success("Announcement unpinned successfully.", response));
+    }
+
     @DeleteMapping("/{announcementId}")
     public ResponseEntity<ApiResponse<Void>> deleteAnnouncement(
             @PathVariable Long announcementId,

@@ -3,6 +3,8 @@ package com.systemdesign.melawis.notification;
 import com.systemdesign.melawis.common.exception.BadRequestException;
 import com.systemdesign.melawis.common.exception.ForbiddenException;
 import com.systemdesign.melawis.common.exception.ResourceNotFoundException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import com.systemdesign.melawis.notification.dto.NotificationResponse;
 import com.systemdesign.melawis.notification.dto.UnreadNotificationCountResponse;
 import com.systemdesign.melawis.notification.mapper.NotificationMapper;
@@ -31,6 +33,7 @@ import java.util.List;
 @Service
 public class NotificationService {
 
+    private static final Logger log = LoggerFactory.getLogger(NotificationService.class);
     private static final int FAN_OUT_CHUNK_SIZE = 100;
 
     private final NotificationRepository notificationRepository;
@@ -189,6 +192,25 @@ public class NotificationService {
         }
         if (!buffer.isEmpty()) {
             chunkPersister.persistChunk(buffer);
+        }
+    }
+
+    @Transactional
+    public void broadcastToAllActiveUsers(
+            String title,
+            String message,
+            NotificationType type,
+            CustomUserDetails currentUser
+    ) {
+        ensureAdmin(currentUser);
+        String combinedMessage = title + ": " + message;
+        createNotificationForAllActiveUsersExcept(null, combinedMessage, type, null, NotificationReferenceType.NONE);
+        log.info("[SECURITY] Broadcast notification sent by adminId={} title='{}'", currentUser.getId(), title);
+    }
+
+    private void ensureAdmin(CustomUserDetails currentUser) {
+        if (currentUser == null || currentUser.getUser().getRole() != UserRole.ADMIN) {
+            throw new ForbiddenException("Only admin users can perform this action.");
         }
     }
 

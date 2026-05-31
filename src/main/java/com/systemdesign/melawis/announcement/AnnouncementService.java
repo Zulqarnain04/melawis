@@ -37,7 +37,8 @@ public class AnnouncementService {
 
     @Transactional(readOnly = true)
     public Page<AnnouncementResponse> getAllAnnouncements(int page, int size) {
-        PageRequest pageable = PageRequest.of(page, Math.min(size, 100), Sort.by("createdAt").descending());
+        Sort sort = Sort.by(Sort.Order.desc("pinned"), Sort.Order.desc("createdAt"));
+        PageRequest pageable = PageRequest.of(page, Math.min(size, 100), sort);
 
         return announcementRepository.findByDeletedFalse(pageable)
                 .map(AnnouncementMapper::toResponse);
@@ -117,6 +118,22 @@ public class AnnouncementService {
         announcement.setDeleted(true);
 
         announcementRepository.save(announcement);
+    }
+
+    @Transactional
+    public AnnouncementResponse pinAnnouncement(Long announcementId, CustomUserDetails currentUser) {
+        ensureAdmin(currentUser);
+        Announcement announcement = getAnnouncementEntityById(announcementId);
+        announcement.setPinned(true);
+        return AnnouncementMapper.toResponse(announcementRepository.save(announcement));
+    }
+
+    @Transactional
+    public AnnouncementResponse unpinAnnouncement(Long announcementId, CustomUserDetails currentUser) {
+        ensureAdmin(currentUser);
+        Announcement announcement = getAnnouncementEntityById(announcementId);
+        announcement.setPinned(false);
+        return AnnouncementMapper.toResponse(announcementRepository.save(announcement));
     }
 
     private Announcement getAnnouncementEntityById(Long announcementId) {

@@ -2,9 +2,11 @@ package com.systemdesign.melawis.notification;
 
 import com.systemdesign.melawis.common.exception.ForbiddenException;
 import com.systemdesign.melawis.common.response.ApiResponse;
+import com.systemdesign.melawis.notification.dto.BroadcastNotificationRequest;
 import com.systemdesign.melawis.notification.dto.NotificationResponse;
 import com.systemdesign.melawis.notification.dto.UnreadNotificationCountResponse;
 import com.systemdesign.melawis.security.CustomUserDetails;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import org.springframework.data.domain.Page;
@@ -84,6 +86,22 @@ public class NotificationController {
         return ResponseEntity.ok(
                 ApiResponse.success("All notifications marked as read successfully.")
         );
+    }
+
+    @PostMapping("/broadcast")
+    public ResponseEntity<ApiResponse<Void>> broadcast(
+            @Valid @RequestBody BroadcastNotificationRequest request,
+            Authentication authentication
+    ) {
+        CustomUserDetails currentUser = getCurrentUser(authentication);
+        notificationService.broadcastToAllActiveUsers(
+                request.getTitle(),
+                request.getMessage(),
+                request.getType(),
+                currentUser
+        );
+
+        return ResponseEntity.ok(ApiResponse.success("Broadcast sent successfully."));
     }
 
     private CustomUserDetails getCurrentUser(Authentication authentication) {

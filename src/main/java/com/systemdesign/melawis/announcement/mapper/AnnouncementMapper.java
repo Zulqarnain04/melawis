@@ -32,6 +32,7 @@ public class AnnouncementMapper {
                 announcement.getCategory(),
                 postedById,
                 postedByName,
+                announcement.isPinned(),
                 announcement.getCreatedAt(),
                 announcement.getUpdatedAt()
         );

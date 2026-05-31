@@ -36,6 +36,9 @@ public class Announcement {
     @JoinColumn(name = "posted_by", nullable = false)
     private User postedBy;
 
+    @Column(name = "pinned", nullable = false)
+    private boolean pinned = false;
+
     @Column(name = "deleted", nullable = false)
     private boolean deleted = false;
 
@@ -93,6 +96,10 @@ public class Announcement {
         return postedBy;
     }
 
+    public boolean isPinned() {
+        return pinned;
+    }
+
     public boolean isDeleted() {
         return deleted;
     }
@@ -123,6 +130,10 @@ public class Announcement {
 
     public void setPostedBy(User postedBy) {
         this.postedBy = postedBy;
+    }
+
+    public void setPinned(boolean pinned) {
+        this.pinned = pinned;
     }
 
     public void setDeleted(boolean deleted) {

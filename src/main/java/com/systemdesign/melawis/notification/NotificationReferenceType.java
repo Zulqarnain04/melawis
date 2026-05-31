@@ -13,5 +13,7 @@ public enum NotificationReferenceType {
     ANNOUNCEMENT,
     HOUSE_RULE,
     MAINTENANCE_REQUEST,
+    FACILITY_BOOKING,
+    VISITOR_PASS,
     NONE
 }

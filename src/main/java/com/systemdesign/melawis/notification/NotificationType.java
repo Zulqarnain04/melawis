@@ -7,5 +7,7 @@ public enum NotificationType {
     ANNOUNCEMENT,
     HOUSE_RULE,
     MAINTENANCE,
-    SYSTEM
+    SYSTEM,
+    FACILITY,
+    VISITOR
 }

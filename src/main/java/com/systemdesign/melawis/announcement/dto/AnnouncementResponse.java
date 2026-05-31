@@ -17,6 +17,7 @@ public class AnnouncementResponse {
     private AnnouncementCategory category;
     private Long postedById;
     private String postedByName;
+    private boolean pinned;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -30,6 +31,7 @@ public class AnnouncementResponse {
             AnnouncementCategory category,
             Long postedById,
             String postedByName,
+            boolean pinned,
             LocalDateTime createdAt,
             LocalDateTime updatedAt
     ) {
@@ -39,6 +41,7 @@ public class AnnouncementResponse {
         this.category = category;
         this.postedById = postedById;
         this.postedByName = postedByName;
+        this.pinned = pinned;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
     }
@@ -65,6 +68,10 @@ public class AnnouncementResponse {
 
     public String getPostedByName() {
         return postedByName;
+    }
+
+    public boolean isPinned() {
+        return pinned;
     }
 
     public LocalDateTime getCreatedAt() {
@@ -101,6 +108,10 @@ public class AnnouncementResponse {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public void setPinned(boolean pinned) {
+        this.pinned = pinned;
     }
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
